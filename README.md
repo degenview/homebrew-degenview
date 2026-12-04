@@ -1,7 +1,7 @@
 # DegenView Homebrew tap
 
-Homebrew casks for [DegenView](https://github.com/degenview/degenview) on macOS (Apple Silicon and
-Intel, macOS 14 or newer).
+Homebrew casks for [DegenView](https://github.com/degenview/degenview) on macOS (Apple Silicon,
+macOS 14 or newer). There is no build for Intel Macs.
 
 ## Install
 
@@ -32,7 +32,7 @@ GitHub releases; nothing in `degenview/degenview` holds a token for this repo.
 
 | Job | Token | What it does |
 | --- | --- | --- |
-| `fetch` | read-only | `scripts/bump.sh` picks the releases (below), downloads both macOS zips and verifies them: `gh release verify` (immutable), `gh release verify-asset`, and `gh attestation verify --signer-workflow degenview/degenview/.github/workflows/release.yml`. The sha256 in the cask is that of the downloaded bytes. |
+| `fetch` | read-only | `scripts/bump.sh` picks the releases (below), downloads the macOS arm64 zips and verifies them: `gh release verify` (immutable), `gh release verify-asset`, and `gh attestation verify --signer-workflow degenview/degenview/.github/workflows/release.yml`. The sha256 in the cask is that of the downloaded bytes. |
 | `propose` | `contents`, `pull-requests`, `actions` write | Commits the changed casks to the `bump` branch, opens a pull request, and starts the **Check** workflow on the branch (a pull request opened with the workflow's own token starts none, and `main` requires it). |
 
 A person merges the pull request. **Check** (`scripts/audit.sh`) runs `brew style`, `brew audit --strict

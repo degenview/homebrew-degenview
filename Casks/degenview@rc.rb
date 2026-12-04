@@ -1,12 +1,9 @@
-# Written by scripts/bump.sh from the degenview/degenview release v0.6.0-rc.17. Do not edit by hand.
+# Written by scripts/bump.sh from the degenview/degenview release v0.6.0-rc.42. Do not edit by hand.
 cask "degenview@rc" do
-  arch arm: "arm64", intel: "x64"
+  version "0.6.0-rc.42"
+  sha256 "7000bb882ce6fe1a9860fe1ec057bd23d6dd16fba8baa8c1add0aee356e652e6"
 
-  version "0.6.0-rc.17"
-  sha256 arm:   "8e47f0b8ed8dc118979bf5e14af8c38d0b69b69f4bbe99f228a6717160e358f4",
-         intel: "df32636a75c0ab551c3e9dc61b2cb804bc64a5abce452eee655b7a390cad1f86"
-
-  url "https://github.com/degenview/degenview/releases/download/v#{version}/DegenView-v#{version}-macos-#{arch}.zip"
+  url "https://github.com/degenview/degenview/releases/download/v#{version}/DegenView-v#{version}-macos-arm64.zip"
   name "DegenView"
   desc "Market dashboard with charts, Pine scripts and alerts"
   homepage "https://degenview.app/"
@@ -17,6 +14,7 @@ cask "degenview@rc" do
 
   auto_updates true
   conflicts_with cask: "degenview"
+  depends_on arch: :arm64
   depends_on macos: :sonoma
 
   app "DegenView.app"

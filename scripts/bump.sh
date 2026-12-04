@@ -12,6 +12,9 @@
 # `degenview@rc` is the cask for the app's Release Candidate update channel, which also accepts
 # finals, so when a final is the newest release both casks name it.
 #
+# The casks are for Apple Silicon: the app ships no Intel build. Only the arm64 zip is read, so a
+# release counts whether or not it also carries the Intel zip that older releases had.
+#
 # A cask pins the sha256 of the zip, so every zip is downloaded and checked here: the release must
 # be immutable (`gh release verify`), the file must be the one the release recorded
 # (`verify-asset`), and its build provenance must name the app's release workflow. The hash written
@@ -45,8 +48,7 @@ jq '
     | {tag: .tag_name, prerelease: .prerelease, assets: [.assets[].name]}
     | select(
         . as $r
-        | ($r.assets | index("DegenView-" + $r.tag + "-macos-arm64.zip")) != null
-          and ($r.assets | index("DegenView-" + $r.tag + "-macos-x64.zip")) != null)
+        | ($r.assets | index("DegenView-" + $r.tag + "-macos-arm64.zip")) != null)
     | {tag, prerelease}
   ] | sort_by(.tag | version_key) | reverse
   | {stable: (map(select(.prerelease | not)) | first | .tag),
@@ -57,39 +59,32 @@ stable="$(jq -r '.stable // empty' "$OUT/selected.json")"
 rc="$(jq -r '.rc // empty' "$OUT/selected.json")"
 
 if [ -z "$rc" ]; then
-  echo "No release with both macOS zips yet; nothing to write."
+  echo "No release with a macOS zip yet; nothing to write."
   exit 0
 fi
 
-# Downloads and verifies both zips of a tag, then prints "<arm64 sha256> <x64 sha256>".
-shas() {
-  local tag="$1" cpu name sum out=()
+# Downloads and verifies the zip of a tag, then prints its sha256.
+zip_sha() {
+  local tag="$1" name
+  name="DegenView-${tag}-macos-arm64.zip"
   gh release verify "$tag" --repo "$SOURCE_REPO" >&2
-  for cpu in arm64 x64; do
-    name="DegenView-${tag}-macos-${cpu}.zip"
-    gh release download "$tag" --repo "$SOURCE_REPO" --pattern "$name" --dir "$OUT/zips" --clobber >&2
-    gh release verify-asset "$tag" "$OUT/zips/$name" --repo "$SOURCE_REPO" >&2
-    gh attestation verify "$OUT/zips/$name" --repo "$SOURCE_REPO" \
-      --signer-workflow "${SOURCE_REPO}/.github/workflows/release.yml" >&2
-    sum="$(shasum -a 256 "$OUT/zips/$name" | cut -d' ' -f1)"
-    out+=("$sum")
-  done
-  echo "${out[*]}"
+  gh release download "$tag" --repo "$SOURCE_REPO" --pattern "$name" --dir "$OUT/zips" --clobber >&2
+  gh release verify-asset "$tag" "$OUT/zips/$name" --repo "$SOURCE_REPO" >&2
+  gh attestation verify "$OUT/zips/$name" --repo "$SOURCE_REPO" \
+    --signer-workflow "${SOURCE_REPO}/.github/workflows/release.yml" >&2
+  shasum -a 256 "$OUT/zips/$name" | cut -d' ' -f1
 }
 
-# write_cask <file> <token> <tag> <arm64 sha> <x64 sha> <conflicts-with token> <livecheck>
+# write_cask <file> <token> <tag> <sha> <conflicts-with token> <livecheck>
 write_cask() {
-  local file="$1" token="$2" tag="$3" arm="$4" intel="$5" other="$6" livecheck="$7"
+  local file="$1" token="$2" tag="$3" sha="$4" other="$5" livecheck="$6"
   cat > "$file" <<EOF
 # Written by scripts/bump.sh from the ${SOURCE_REPO} release ${tag}. Do not edit by hand.
 cask "${token}" do
-  arch arm: "arm64", intel: "x64"
-
   version "${tag#v}"
-  sha256 arm:   "${arm}",
-         intel: "${intel}"
+  sha256 "${sha}"
 
-  url "https://github.com/${SOURCE_REPO}/releases/download/v#{version}/DegenView-v#{version}-macos-#{arch}.zip"
+  url "https://github.com/${SOURCE_REPO}/releases/download/v#{version}/DegenView-v#{version}-macos-arm64.zip"
   name "DegenView"
   desc "Market dashboard with charts, Pine scripts and alerts"
   homepage "https://degenview.app/"
@@ -98,6 +93,7 @@ ${livecheck}
 
   auto_updates true
   conflicts_with cask: "${other}"
+  depends_on arch: :arm64
   depends_on macos: :sonoma
 
   app "DegenView.app"
@@ -126,15 +122,15 @@ rc_livecheck='  livecheck do
 mkdir -p "$root/Casks"
 
 if [ -n "$stable" ]; then
-  read -r arm intel < <(shas "$stable")
-  write_cask "$root/Casks/degenview.rb" degenview "$stable" "$arm" "$intel" "degenview@rc" "$stable_livecheck"
+  stable_sha="$(zip_sha "$stable")"
+  write_cask "$root/Casks/degenview.rb" degenview "$stable" "$stable_sha" "degenview@rc" "$stable_livecheck"
   echo "degenview      -> $stable"
 fi
 
 if [ "$rc" = "$stable" ]; then
-  write_cask "$root/Casks/degenview@rc.rb" "degenview@rc" "$rc" "$arm" "$intel" "degenview" "$rc_livecheck"
+  rc_sha="$stable_sha"
 else
-  read -r arm intel < <(shas "$rc")
-  write_cask "$root/Casks/degenview@rc.rb" "degenview@rc" "$rc" "$arm" "$intel" "degenview" "$rc_livecheck"
+  rc_sha="$(zip_sha "$rc")"
 fi
+write_cask "$root/Casks/degenview@rc.rb" "degenview@rc" "$rc" "$rc_sha" "degenview" "$rc_livecheck"
 echo "degenview@rc   -> $rc"
