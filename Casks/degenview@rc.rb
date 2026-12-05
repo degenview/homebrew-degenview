@@ -1,7 +1,7 @@
-# Written by scripts/bump.sh from the degenview/degenview release v0.6.0-rc.42. Do not edit by hand.
+# Written by scripts/bump.sh from the degenview/degenview release v0.6.0-rc.44. Do not edit by hand.
 cask "degenview@rc" do
-  version "0.6.0-rc.42"
-  sha256 "7000bb882ce6fe1a9860fe1ec057bd23d6dd16fba8baa8c1add0aee356e652e6"
+  version "0.6.0-rc.44"
+  sha256 "f7ef15c089dfc43b83f5cf61fb94e1ac42986f151316ad99aa2528bd4d73c3bc"
 
   url "https://github.com/degenview/degenview/releases/download/v#{version}/DegenView-v#{version}-macos-arm64.zip"
   name "DegenView"
